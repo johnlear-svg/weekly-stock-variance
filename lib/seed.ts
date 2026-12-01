@@ -134,3 +134,63 @@ export async function seedDatabase(): Promise<void> {
     // Sample files are a convenience. The database seed still stands if the disk write fails.
   })
 }
+
+/**
+ * Pre-provision logins from host secrets only — never from an unauthenticated web form.
+ * Call after venues exist. No-op when users already exist or required secrets are missing.
+ */
+export async function provisionAccountsFromEnv(): Promise<void> {
+  await withTransaction(async (query) => {
+    const existing = await query<{ n: number }>("SELECT COUNT(*)::int AS n FROM users")
+    if ((existing[0]?.n ?? 0) > 0) return
+
+    const venues = await query<{ id: number; code: string }>("SELECT id, code FROM venues")
+    if (venues.length === 0) return
+    const byCode = new Map(venues.map((row) => [row.code, Number(row.id)]))
+
+    const demoPassword = process.env.DEMO_PASSWORD?.trim()
+    if (demoPassword) {
+      const password = hashSync(demoPassword, BCRYPT_ROUNDS)
+      await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+        "eleanor@thecrown.example",
+        "Eleanor Hart",
+        password,
+        "owner",
+        null,
+      ])
+      await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+        "dan@thecrown.example",
+        "Dan Okonkwo",
+        password,
+        "manager",
+        byCode.get("CRU2") ?? null,
+      ])
+      await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+        "priya@theharbour.example",
+        "Priya Shah",
+        password,
+        "manager",
+        byCode.get("HR1") ?? null,
+      ])
+      await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+        "michael@lunasprings.example",
+        "Michael Scott",
+        password,
+        "manager",
+        byCode.get("LUNA") ?? null,
+      ])
+      return
+    }
+
+    const ownerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase()
+    const ownerPassword = process.env.OWNER_PASSWORD?.trim()
+    const ownerName = process.env.OWNER_NAME?.trim() || "Owner"
+    if (!ownerEmail || !ownerPassword || ownerPassword.length < 8) return
+
+    await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, 'owner', NULL)`, [
+      ownerEmail,
+      ownerName,
+      hashSync(ownerPassword, BCRYPT_ROUNDS),
+    ])
+  })
+}

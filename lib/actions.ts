@@ -53,24 +53,6 @@ export async function login(formData: FormData) {
   redirect("/")
 }
 
-export async function createFirstOwner(formData: FormData) {
-  await ensureDb()
-  const existing = await sql<{ n: number }>("SELECT COUNT(*)::int AS n FROM users")
-  if ((existing[0]?.n ?? 0) > 0) redirect("/login")
-  const name = String(formData.get("name") ?? "").trim()
-  const email = String(formData.get("email") ?? "").trim().toLowerCase()
-  const password = String(formData.get("password") ?? "")
-  if (!name || !email || password.length < 8) {
-    redirect("/login?setup=1&error=setup")
-  }
-  const rows = await sql<{ id: number }>(
-    `INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, 'owner', NULL) RETURNING id`,
-    [email, name, hashSync(password, BCRYPT_ROUNDS)],
-  )
-  await startSession(Number(rows[0].id), null)
-  redirect("/")
-}
-
 export async function logout() {
   const jar = await cookies()
   jar.delete("cellar_session")
