@@ -21,6 +21,10 @@ const DEMO_GUEST: User = {
   venueId: null,
 }
 
+export function isDemoGuest(user: User): boolean {
+  return user.id < 0
+}
+
 export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(sessionCookieName())?.value
   const userId = await readSession(token)

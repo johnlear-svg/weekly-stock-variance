@@ -28,7 +28,7 @@ The first start prepares the app, which takes about a minute. After that it is q
 
 http://127.0.0.1:3847
 
-The first time anyone opens it locally, the demo pubs are filled in. Public demo mode is on by default — open http://127.0.0.1:3847 with no login (Luna Springs Demo).
+The first time anyone opens it locally, the demo pubs are filled in. Public demo mode is on by default — open http://127.0.0.1:3847 with no login (Luna Springs Demo, browse-only on the shared sample).
 
 Optional password accounts (local only, password `cellar`) still exist if you turn demo mode off with `PUBLIC_DEMO=0`:
 

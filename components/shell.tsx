@@ -16,6 +16,7 @@ type LinkItem = { href: string; label: string }
 export function Shell({
   name,
   role,
+  browseOnly = false,
   venues,
   activeVenueId,
   countHref,
@@ -25,6 +26,7 @@ export function Shell({
 }: {
   name: string
   role: string
+  browseOnly?: boolean
   venues: { id: number; name: string }[]
   activeVenueId: number
   countHref: string
@@ -99,13 +101,21 @@ export function Shell({
         </nav>
         <div className="px-4 py-4 text-sm">
           <p className="font-medium">{name}</p>
-          <p className="text-sidebar-foreground/70 capitalize">{role}</p>
-          <form action={logout} className="mt-3">
-            <Button type="submit" variant="secondary" className="w-full bg-sidebar-accent text-sidebar-foreground hover:bg-sidebar-accent/80">
-              <LogOut />
-              Sign out
-            </Button>
-          </form>
+          <p className="text-sidebar-foreground/70 capitalize">{browseOnly ? "browse-only demo" : role}</p>
+          {browseOnly ? (
+            <p className="mt-3 text-xs text-sidebar-foreground/70">Shared sample data — view only.</p>
+          ) : (
+            <form action={logout} className="mt-3">
+              <Button
+                type="submit"
+                variant="secondary"
+                className="w-full bg-sidebar-accent text-sidebar-foreground hover:bg-sidebar-accent/80"
+              >
+                <LogOut />
+                Sign out
+              </Button>
+            </form>
+          )}
         </div>
       </aside>
 
@@ -127,11 +137,15 @@ export function Shell({
                   {item.label}
                 </Link>
               ))}
-              <form action={logout}>
-                <Button type="submit" variant="secondary" className="mt-4 w-full">
-                  Sign out
-                </Button>
-              </form>
+              {browseOnly ? (
+                <p className="mt-4 text-sm text-sidebar-foreground/70">Browse-only public demo.</p>
+              ) : (
+                <form action={logout}>
+                  <Button type="submit" variant="secondary" className="mt-4 w-full">
+                    Sign out
+                  </Button>
+                </form>
+              )}
             </div>
           </SheetContent>
         </Sheet>

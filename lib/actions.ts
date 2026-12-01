@@ -4,8 +4,8 @@ import { compareSync, hashSync } from "bcryptjs"
 import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { venueContext } from "@/lib/auth"
-import { startSession } from "@/lib/auth"
+import { isDemoGuest, venueContext } from "@/lib/auth"
+import { isPublicDemo, startSession } from "@/lib/auth"
 import { getUserByEmail, getWeek, listProducts, listSales, listWeeks } from "@/lib/db"
 import { BCRYPT_ROUNDS } from "@/lib/password"
 import { ensureDb, sql, withTransaction } from "@/lib/sql"
@@ -34,6 +34,17 @@ async function scope() {
   return venueContext()
 }
 
+/** Public demo guests may browse; they must not mutate the shared database. */
+async function writeScope() {
+  const ctx = await venueContext()
+  if (isDemoGuest(ctx.user)) {
+    redirect(
+      `/?notice=${encodeURIComponent("This public demo is browse-only — the shared sample data cannot be changed.")}`,
+    )
+  }
+  return ctx
+}
+
 async function ownWeek(weekId: number, venueId: number) {
   const week = await getWeek(weekId)
   if (!week || week.venueId !== venueId) throw new Error("That week is not on this venue.")
@@ -57,11 +68,11 @@ export async function logout() {
   const jar = await cookies()
   jar.delete("cellar_session")
   jar.delete("cellar_venue")
-  redirect("/login")
+  redirect(isPublicDemo() ? "/" : "/login")
 }
 
 export async function setVenue(formData: FormData) {
-  const { user, venues } = await scope()
+  const { user, venues } = await writeScope()
   if (user.role !== "owner") redirect("/")
   const venueId = Number(formData.get("venueId"))
   if (!venues.some((venue) => venue.id === venueId)) redirect("/")
@@ -78,7 +89,7 @@ export async function setVenue(formData: FormData) {
 }
 
 export async function saveProduct(formData: FormData) {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   const id = Number(formData.get("id") || 0)
   const name = String(formData.get("name") ?? "").trim()
   const category = String(formData.get("category") ?? "").trim()
@@ -108,7 +119,7 @@ export async function saveProduct(formData: FormData) {
 }
 
 export async function archiveProduct(formData: FormData) {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   const id = Number(formData.get("id"))
   await ensureDb()
   await sql("UPDATE products SET active = 0 WHERE id = $1 AND venue_id = $2", [id, venue.id])
@@ -117,7 +128,7 @@ export async function archiveProduct(formData: FormData) {
 }
 
 export async function importCatalogue(formData: FormData) {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   const file = formData.get("file")
   if (!(file instanceof File) || file.size === 0) redirect("/catalogue?notice=Choose a CSV file first.")
   const matrix = matrixFromCsv(Buffer.from(await file.arrayBuffer()).toString("utf8"))
@@ -155,7 +166,7 @@ export async function importCatalogue(formData: FormData) {
 }
 
 export async function saveRecipe(formData: FormData) {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   const menuItem = String(formData.get("menuItem") ?? "").trim()
   const productId = Number(formData.get("productId"))
   const portion = Number(formData.get("portion"))
@@ -175,7 +186,7 @@ export async function saveRecipe(formData: FormData) {
 }
 
 export async function deleteRecipe(formData: FormData) {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   await ensureDb()
   await sql("DELETE FROM recipes WHERE id = $1 AND venue_id = $2", [Number(formData.get("id")), venue.id])
   refresh()
@@ -189,7 +200,7 @@ function nextSunday(fromIso: string): string {
 }
 
 export async function createWeek() {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   const weeks = await listWeeks(venue.id)
   const draft = [...weeks].reverse().find((week) => week.status === "draft")
   if (draft) redirect(`/weeks/${draft.id}`)
@@ -236,7 +247,7 @@ export async function saveStockTake(
     closing: number | null
   }[],
 ) {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   await ownWeek(weekId, venue.id)
   await withTransaction(async (query) => {
     await query("UPDATE weeks SET notes = $1 WHERE id = $2", [notes, weekId])
@@ -262,7 +273,7 @@ export async function saveStockTake(
 export async function setWeekStatus(formData: FormData) {
   const weekId = Number(formData.get("weekId"))
   const status = formData.get("status") === "submitted" ? "submitted" : "draft"
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   const week = await ownWeek(weekId, venue.id)
   if (status === "submitted") {
     const products = (await listProducts(venue.id)).filter((product) => product.active)
@@ -292,7 +303,7 @@ export async function setWeekStatus(formData: FormData) {
 }
 
 async function applyQtyFile(weekId: number, file: File, field: "closing_qty" | "delivery_qty" | "wastage_qty") {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   await ownWeek(weekId, venue.id)
   const sheet = await parseWorkbookMatrix(file.name, Buffer.from(await file.arrayBuffer()))
   const holding = parseStockHoldingMatrix(sheet.matrix)
@@ -360,7 +371,7 @@ export async function importWastage(formData: FormData) {
 }
 
 export async function importStockHolding(formData: FormData) {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   const weekIdRaw = Number(formData.get("weekId") || 0)
   const file = formData.get("file")
   if (!(file instanceof File) || file.size === 0) {
@@ -540,7 +551,7 @@ export async function applySales(
   recipesToSave: RecipeDraft[],
   mapping: { item: string; qty: string; revenue: string | null },
 ) {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   await ownWeek(weekId, venue.id)
   await withTransaction(async (query) => {
     await query("DELETE FROM sales_lines WHERE week_id = $1", [weekId])
@@ -572,7 +583,7 @@ export async function applySales(
 }
 
 export async function saveTolerance(formData: FormData) {
-  const { venue } = await scope()
+  const { venue } = await writeScope()
   const tolerancePct = Number(formData.get("tolerancePct"))
   const toleranceValue = Number(formData.get("toleranceValue"))
   if (!Number.isFinite(tolerancePct) || !Number.isFinite(toleranceValue) || tolerancePct < 0 || toleranceValue < 0) {
@@ -589,7 +600,7 @@ export async function saveTolerance(formData: FormData) {
 }
 
 export async function createVenue(formData: FormData) {
-  const { user } = await scope()
+  const { user } = await writeScope()
   if (user.role !== "owner") redirect("/settings")
   const name = String(formData.get("name") ?? "").trim()
   const address = String(formData.get("address") ?? "").trim()
@@ -617,7 +628,7 @@ export async function createVenue(formData: FormData) {
 }
 
 export async function createManager(formData: FormData) {
-  const { user, venues } = await scope()
+  const { user, venues } = await writeScope()
   if (user.role !== "owner") redirect("/settings")
   const name = String(formData.get("name") ?? "").trim()
   const email = String(formData.get("email") ?? "").trim().toLowerCase()

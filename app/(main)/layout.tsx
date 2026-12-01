@@ -1,4 +1,4 @@
-import { venueContext } from "@/lib/auth"
+import { isDemoGuest, venueContext } from "@/lib/auth"
 import { loadVenueAnalysis } from "@/lib/queries"
 import { Shell } from "@/components/shell"
 
@@ -14,6 +14,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
     <Shell
       name={user.name}
       role={user.role}
+      browseOnly={isDemoGuest(user)}
       venues={venues.map((item) => ({ id: item.id, name: item.name }))}
       activeVenueId={venue.id}
       countHref={focus ? `/weeks/${focus.id}` : "/weeks"}
