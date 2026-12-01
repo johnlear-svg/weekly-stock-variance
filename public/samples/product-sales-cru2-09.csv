@@ -1,0 +1,22 @@
+Product Sales
+Site: CRU2
+Week: 09
+From: 16/11/2026 To: 22/11/2026
+
+Major Group,Product Group,Product,Qty,Gross,Net,VAT
+Spirits,Spirits,Gordon's & tonic,155,1317.5,1097.92,219.58
+Spirits,Spirits,Grey Goose vodka,16,144,120,24
+Spirits,Spirits,Havana Club & coke,43,344,286.67,57.33
+Spirits,Spirits,Famous Grouse,60,390,325,65
+Wine,Wine,Malbec 175ml,14,98,81.67,16.33
+Wine,Wine,Malbec bottle,2,48,40,8
+Wine,Wine,Picpoul 175ml,18,135,112.5,22.5
+Wine,Wine,Prosecco 125ml,70,560,466.67,93.33
+Beer,Beer,Peroni,36,198,165,33
+Beer,Beer,Camden Hells pint,94,545.2,454.33,90.87
+Beer,Beer,Guinness pint,74,458.8,382.33,76.47
+Food,Food,Ribeye,18,504,420,84
+Food,Food,Fish and chips,41,656,546.67,109.33
+Food,Food,Fries,60,270,225,45
+Soft drinks,Soft drinks,Fever-Tree tonic,4,12,10,2
+,,Total,705

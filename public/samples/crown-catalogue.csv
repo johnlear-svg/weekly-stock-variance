@@ -1,0 +1,16 @@
+name,category,unit,unit_cost,par_level
+Gordon's London Dry Gin,Spirits,ml,0.018,5000
+Grey Goose Vodka,Spirits,ml,0.046,3500
+Havana Club 3 Year,Spirits,ml,0.023,3500
+The Famous Grouse,Spirits,ml,0.016,4200
+House Malbec,Wine,ml,0.012,12000
+House Picpoul,Wine,ml,0.011,9000
+Prosecco,Wine,ml,0.015,12000
+Peroni Nastro Azzurro,Beer,bottle,1.15,72
+Camden Hells (draught),Beer,pint,1.45,120
+Guinness (draught),Beer,pint,1.6,100
+Coca-Cola 330ml,Soft drinks,bottle,0.62,72
+Fever-Tree Indian Tonic,Soft drinks,bottle,0.82,72
+Ribeye steak,Food,portion,6.8,28
+Fish and chips,Food,portion,3.1,40
+Fries,Food,portion,0.42,50

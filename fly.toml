@@ -1,0 +1,29 @@
+# Fly.io app for Cellar Book (SQLite on a persistent volume).
+# After the first `fly launch` / `fly apps create`, keep app = your real app name.
+
+app = "weekly-stock-variance"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  COOKIE_SECURE = "true"
+  PORT = "3847"
+
+[http_service]
+  internal_port = 3847
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[mounts]
+  source = "cellar_data"
+  destination = "/app/data"
