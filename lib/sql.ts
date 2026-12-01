@@ -69,7 +69,8 @@ export async function ensureDb(): Promise<void> {
   ready ??= (async () => {
     // Touch the connection so local PGlite applies migrations.
     await sql("SELECT 1")
-    const rows = await sql<{ n: number }>("SELECT COUNT(*)::int AS n FROM users")
+    // Seed when the catalogue is empty — not when users are empty (hosted skips demo logins).
+    const rows = await sql<{ n: number }>("SELECT COUNT(*)::int AS n FROM venues")
     if ((rows[0]?.n ?? 0) === 0) {
       const { seedDatabase } = await import("@/lib/seed")
       await seedDatabase()

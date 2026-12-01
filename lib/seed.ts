@@ -2,6 +2,7 @@ import { hashSync } from "bcryptjs"
 import { crownBook, harbourBook, type DemoBook } from "@/lib/demo-ledger"
 import { lunaBook } from "@/lib/luna-demo"
 import { writeDemoFiles } from "@/lib/demo-files"
+import { BCRYPT_ROUNDS } from "@/lib/password"
 import { sql, withTransaction, type SqlFn } from "@/lib/sql"
 
 async function insertBook(query: SqlFn, venueId: number, book: DemoBook): Promise<void> {
@@ -52,8 +53,17 @@ async function insertBook(query: SqlFn, venueId: number, book: DemoBook): Promis
   }
 }
 
+function demoLoginPassword(): string | null {
+  const fromEnv = process.env.DEMO_PASSWORD?.trim()
+  if (fromEnv) return fromEnv
+  // Hosted / production: never install well-known demo logins unless DEMO_PASSWORD is set.
+  if (process.env.DATABASE_URL?.trim() || process.env.NODE_ENV === "production") return null
+  // Local Mac / PGlite only — password documented in START.md, not embedded in the login page.
+  return "cellar"
+}
+
 export async function seedDatabase(): Promise<void> {
-  const password = hashSync("cellar", 8)
+  const demoPassword = demoLoginPassword()
   await withTransaction(async (query) => {
     const crownId = Number(
       (
@@ -82,39 +92,43 @@ export async function seedDatabase(): Promise<void> {
         )
       )[0].id,
     )
-    await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
-      "eleanor@thecrown.example",
-      "Eleanor Hart",
-      password,
-      "owner",
-      null,
-    ])
-    await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
-      "dan@thecrown.example",
-      "Dan Okonkwo",
-      password,
-      "manager",
-      crownId,
-    ])
-    await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
-      "priya@theharbour.example",
-      "Priya Shah",
-      password,
-      "manager",
-      harbourId,
-    ])
-    await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
-      "michael@lunasprings.example",
-      "Michael Scott",
-      password,
-      "manager",
-      lunaId,
-    ])
+
+    if (demoPassword) {
+      const password = hashSync(demoPassword, BCRYPT_ROUNDS)
+      await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+        "eleanor@thecrown.example",
+        "Eleanor Hart",
+        password,
+        "owner",
+        null,
+      ])
+      await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+        "dan@thecrown.example",
+        "Dan Okonkwo",
+        password,
+        "manager",
+        crownId,
+      ])
+      await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+        "priya@theharbour.example",
+        "Priya Shah",
+        password,
+        "manager",
+        harbourId,
+      ])
+      await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+        "michael@lunasprings.example",
+        "Michael Scott",
+        password,
+        "manager",
+        lunaId,
+      ])
+    }
+
     await insertBook(query, crownId, crownBook())
     await insertBook(query, harbourId, harbourBook())
     await insertBook(query, lunaId, lunaBook())
   })
-  // Keep a direct sql import so the module stays server-bound even when seed is only called from ensureDb.
   void sql
   void writeDemoFiles().catch(() => {
     // Sample files are a convenience. The database seed still stands if the disk write fails.

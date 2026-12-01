@@ -7,6 +7,7 @@ import { redirect } from "next/navigation"
 import { venueContext } from "@/lib/auth"
 import { startSession } from "@/lib/auth"
 import { getUserByEmail, getWeek, listProducts, listSales, listWeeks } from "@/lib/db"
+import { BCRYPT_ROUNDS } from "@/lib/password"
 import { ensureDb, sql, withTransaction } from "@/lib/sql"
 import { matrixFromCsv, parseSalesFile, parseStockHoldingFile, parseWorkbookMatrix } from "@/lib/parse-sheet"
 import { normaliseName, parseSimpleQtyRows } from "@/lib/sheet-map"
@@ -49,6 +50,24 @@ export async function login(formData: FormData) {
   const user = await getUserByEmail(email)
   if (!user || !compareSync(password, user.passwordHash)) redirect("/login?error=1")
   await startSession(user.id, user.venueId)
+  redirect("/")
+}
+
+export async function createFirstOwner(formData: FormData) {
+  await ensureDb()
+  const existing = await sql<{ n: number }>("SELECT COUNT(*)::int AS n FROM users")
+  if ((existing[0]?.n ?? 0) > 0) redirect("/login")
+  const name = String(formData.get("name") ?? "").trim()
+  const email = String(formData.get("email") ?? "").trim().toLowerCase()
+  const password = String(formData.get("password") ?? "")
+  if (!name || !email || password.length < 8) {
+    redirect("/login?setup=1&error=setup")
+  }
+  const rows = await sql<{ id: number }>(
+    `INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, 'owner', NULL) RETURNING id`,
+    [email, name, hashSync(password, BCRYPT_ROUNDS)],
+  )
+  await startSession(Number(rows[0].id), null)
   redirect("/")
 }
 
@@ -630,7 +649,7 @@ export async function createManager(formData: FormData) {
     await sql(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, 'manager', $4)`, [
       email,
       name,
-      hashSync(password, 8),
+      hashSync(password, BCRYPT_ROUNDS),
       venueId,
     ])
   } catch {

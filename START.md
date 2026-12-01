@@ -28,15 +28,13 @@ The first start prepares the app, which takes about a minute. After that it is q
 
 http://127.0.0.1:3847
 
-The first time anyone opens it, the demo pub is filled in for you. Sign in with the password `cellar`.
+The first time anyone opens it locally, the demo pubs are filled in. Sign in with password `cellar` (local only — hosted databases do not get these accounts):
 
 - Eleanor Hart, owner: eleanor@thecrown.example
 - Dan at the Crown: dan@thecrown.example
 - Priya at the Harbour Rooms: priya@theharbour.example
 - Michael at Luna Springs Demo: michael@lunasprings.example (10 fake weeks, real product names)
 
-There are buttons for those accounts on the sign-in page.
-
 To use it from a phone, the phone must be on the same Wi-Fi as the Mac. When you run `npm start`, Terminal prints an address like `http://192.168.1.20:3847`. Type that into the phone’s browser. If the Mac asks whether to allow incoming connections, choose Allow.
 
-Your counts are saved in the `data` folder inside `cellar-book`. Do not throw that folder away once you have entered real stock. To see the original demo again, stop the app, delete the `data` folder, and run `npm start` once more.
+Local data uses in-memory PGlite unless you set `DATABASE_URL`. For a shared host you must set `SESSION_SECRET`.

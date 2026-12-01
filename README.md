@@ -100,7 +100,7 @@ If `OPENAI_API_KEY` is set on the server, the weekly report’s summary is rewri
 
 Everything is in `data/cellar.sqlite` on the machine running the app. The first time the app starts, that file is created and filled with the demo. Delete the file and start again to restore the demo. Back the file up if you put real counts in it.
 
-Set `SESSION_SECRET` to a long random string before you use this anywhere but your own computer. The demo secret is only for local use.
+Set `SESSION_SECRET` to a long random string before you use this anywhere but your own computer. Hosted deployments require it; there is no built-in signing key.
 
 ## Open it on a phone
 
