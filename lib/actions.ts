@@ -56,6 +56,10 @@ function cookieSecure(): boolean {
 }
 
 export async function login(formData: FormData) {
+  // Public demo is browse-only: never mint a real session, even if credentials are known.
+  if (isPublicDemo()) {
+    redirect(`/?notice=${encodeURIComponent("Sign-in is disabled on the public browse-only demo.")}`)
+  }
   const email = String(formData.get("email") ?? "").trim().toLowerCase()
   const password = String(formData.get("password") ?? "")
   const user = await getUserByEmail(email)

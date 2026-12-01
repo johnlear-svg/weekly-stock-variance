@@ -26,6 +26,8 @@ export function isDemoGuest(user: User): boolean {
 }
 
 export async function currentUser(): Promise<User | null> {
+  // Public browse-only demo ignores cookies so a prior login cannot unlock writes.
+  if (isPublicDemo()) return null
   const token = (await cookies()).get(sessionCookieName())?.value
   const userId = await readSession(token)
   if (!userId) return null
@@ -64,6 +66,9 @@ function cookieSecure(): boolean {
 }
 
 export async function startSession(userId: number, venueId: number | null): Promise<void> {
+  if (isPublicDemo()) {
+    throw new Error("Sign-in is disabled while PUBLIC_DEMO is enabled")
+  }
   const jar = await cookies()
   jar.set(sessionCookieName(), await signSession(userId), {
     httpOnly: true,
