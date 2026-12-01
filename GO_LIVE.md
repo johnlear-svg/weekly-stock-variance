@@ -17,6 +17,8 @@ Publish with Cursor **Publish** from this checkout (`cursor-app.json` requests P
 
 There is **no** first-visitor “create owner” form. Accounts only appear when those secrets are set (then republish / restart so provisioning can run).
 
+**Public demo mode** is on by default (`PUBLIC_DEMO` unset): visitors open the app with no login and land on Luna Springs Demo. Set `PUBLIC_DEMO=0` to require real sign-in again.
+
 Fake Luna / Crown / Harbour stock weeks still seed automatically.
 
 ## Fly.io (optional self-host)

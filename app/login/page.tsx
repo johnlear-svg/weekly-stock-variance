@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation"
+import { isPublicDemo } from "@/lib/auth"
 import { login } from "@/lib/actions"
 import { ensureDb, sql } from "@/lib/sql"
 import { Button } from "@/components/ui/button"
@@ -9,6 +11,8 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ error?: string }>
 }) {
+  if (isPublicDemo()) redirect("/")
+
   const params = await searchParams
   await ensureDb()
   const users = await sql<{ n: number }>("SELECT COUNT(*)::int AS n FROM users")
