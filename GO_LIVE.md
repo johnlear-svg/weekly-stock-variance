@@ -1,36 +1,16 @@
 # Go live — Cellar Book → GitHub → Fly.io
 
-Confirmed GitHub repo: **https://github.com/johnlear-svg/weekly-stock-variance**  
-(Currently **public** and **empty**. Prefer switching it to **Private** in Settings → Danger Zone / General before real stock data.)
+GitHub repo: **https://github.com/johnlear-svg/weekly-stock-variance**  
+`main` is on GitHub (Cellar Book + Luna Springs Demo, 10 fake weeks). Prefer switching the repo to **Private** in Settings before real stock data.
 
-This Cloud Agent **cannot** push to `github.com` (no GitHub login/PAT in the worker) and **cannot** finish a Fly deploy (no Fly account token here). Do the steps below on your Mac.
+This Cloud Agent **cannot** finish a Fly / Railway / Render deploy (no host account token in the worker). Do step 2 on your Mac.
 
-## 1. Put the code on GitHub (you)
+## 1. Code on GitHub — done
 
-### Option A — Cursor “Create repo” / GitHub connect (easiest if available)
+Repo: https://github.com/johnlear-svg/weekly-stock-variance  
+Latest import commit: https://github.com/johnlear-svg/weekly-stock-variance/commit/62e2b8b
 
-If Cursor offers to connect this project to the GitHub repo you created, use that so `main` is pushed for you. Skip to step 2 when the GitHub repo shows commits.
-
-### Option B — Personal access token + Mac Terminal
-
-1. GitHub → **Settings → Developer settings → Personal access tokens**  
-   Create a fine-scoped token with **Contents: Read and write** on `johnlear-svg/weekly-stock-variance` only.
-2. On your Mac, get a copy of this project (from the Cursor agent download / local clone if you have one), then:
-
-```bash
-cd /path/to/cellar-book
-git remote add github https://github.com/johnlear-svg/weekly-stock-variance.git
-# if github remote already exists: git remote set-url github https://github.com/johnlear-svg/weekly-stock-variance.git
-git push -u github main
-```
-
-When Git asks for a password, paste the **token** (not your GitHub password).
-
-Do **not** force-push. The GitHub repo is empty, so a normal `git push -u github main` is enough.
-
-### Option C — Tell the agent a PAT once
-
-Create the same fine-scoped token, add it in Cursor as a secret the agent can use for GitHub push, and ask again to “push main to weekly-stock-variance”. Revoke the token after.
+Demo seed only (invented figures, real product names). Login after deploy: `michael@lunasprings.example` / `cellar`.
 
 ## 2. Deploy on Fly.io (fits SQLite + long-lived Node)
 
@@ -41,7 +21,7 @@ On your Mac:
 ```bash
 # once: https://fly.io/docs/hands-on/install-flyctl/
 fly auth login
-cd /path/to/cellar-book
+cd /path/to/weekly-stock-variance   # clone from GitHub if needed
 fly apps create weekly-stock-variance --org personal   # skip if app name taken; edit fly.toml app =
 fly volumes create cellar_data --region lhr --size 1
 fly secrets set SESSION_SECRET="$(openssl rand -hex 32)" COOKIE_SECURE=true
@@ -69,6 +49,10 @@ Do **not** commit secrets. Demo logins (`cellar`) ship in seed — change passwo
 3. First `fly deploy` image build (few minutes).
 4. Optional: GitHub repo → **Settings → Collaborators** if someone else deploys.
 5. Optional: Fly GitHub integration later for auto-deploy on push (not required for first live).
+
+### Alternative hosts
+
+Railway or Render work if you enable a **persistent disk** for `/app/data` (SQLite). Same env: `SESSION_SECRET`, `COOKIE_SECURE=true`.
 
 ## 3. After it is up
 
