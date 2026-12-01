@@ -8,7 +8,7 @@ export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(sessionCookieName())?.value
   const userId = await readSession(token)
   if (!userId) return null
-  return getUserById(userId) ?? null
+  return (await getUserById(userId)) ?? null
 }
 
 export async function requireUser(): Promise<User> {
@@ -19,11 +19,16 @@ export async function requireUser(): Promise<User> {
 
 export async function venueContext(): Promise<{ user: User; venue: Venue; venues: Venue[] }> {
   const user = await requireUser()
-  const venues = user.role === "owner" ? listVenues() : listVenues().filter((venue) => venue.id === user.venueId)
+  const allVenues = await listVenues()
+  const venues = user.role === "owner" ? allVenues : allVenues.filter((venue) => venue.id === user.venueId)
   const selected = (await cookies()).get("cellar_venue")?.value
   const venue = venues.find((item) => String(item.id) === selected) ?? venues[0]
   if (!venue) redirect("/login")
   return { user, venue, venues }
+}
+
+function cookieSecure(): boolean {
+  return process.env.COOKIE_SECURE === "true" || process.env.NODE_ENV === "production"
 }
 
 export async function startSession(userId: number, venueId: number | null): Promise<void> {
@@ -33,7 +38,7 @@ export async function startSession(userId: number, venueId: number | null): Prom
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
-    secure: process.env.COOKIE_SECURE === "true",
+    secure: cookieSecure(),
   })
   if (venueId) {
     jar.set("cellar_venue", String(venueId), {
@@ -41,7 +46,7 @@ export async function startSession(userId: number, venueId: number | null): Prom
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
-      secure: process.env.COOKIE_SECURE === "true",
+      secure: cookieSecure(),
     })
   }
 }

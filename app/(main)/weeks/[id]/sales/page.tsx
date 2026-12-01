@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic"
 export default async function SalesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const { venue } = await venueContext()
-  const week = getWeek(Number(id))
+  const week = await getWeek(Number(id))
   if (!week || week.venueId !== venue.id) notFound()
-  const { products, recipes, columnMap } = loadVenueAnalysis(venue.id)
+  const { products, recipes, columnMap } = await loadVenueAnalysis(venue.id)
   const names = new Map(products.map((product) => [product.id, product]))
   return (
     <SalesImport

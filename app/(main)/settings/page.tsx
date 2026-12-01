@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic"
 
 export default async function SettingsPage() {
   const { user, venue, venues } = await venueContext()
-  const people = user.role === "owner" ? listUsers() : []
+  const people = user.role === "owner" ? await listUsers() : []
   return (
     <div className="space-y-6">
       <div>

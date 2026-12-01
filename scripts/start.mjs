@@ -14,13 +14,6 @@ if (major < 22 || (major === 22 && minor < 5)) {
   process.exit(1)
 }
 
-try {
-  await import("node:sqlite")
-} catch {
-  console.error("This copy of Node.js has no built-in database. Install the official Node.js 22 LTS tarball and try again.")
-  process.exit(1)
-}
-
 if (!fs.existsSync(nextBin)) {
   console.error("The app is not installed yet. In this folder, run: npm ci")
   process.exit(1)
@@ -39,6 +32,7 @@ function run(args) {
 if (!fs.existsSync(path.join(root, ".next", "BUILD_ID"))) {
   console.log("First start: preparing Cellar Book. This usually takes about a minute.")
   await run(["build"])
+  // next build already ran migrate via npm run build; for direct next build keep migrate optional.
 }
 
 console.log("")

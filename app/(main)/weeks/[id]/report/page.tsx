@@ -14,9 +14,9 @@ export const dynamic = "force-dynamic"
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const { user, venue } = await venueContext()
-  const week = getWeek(Number(id))
+  const week = await getWeek(Number(id))
   if (!week || week.venueId !== venue.id) notFound()
-  const { analysis } = loadVenueAnalysis(venue.id)
+  const { analysis } = await loadVenueAnalysis(venue.id)
   const index = analysis.weeks.findIndex((item) => item.id === week.id)
   const analysed = analysis.weeks[index]
   if (!analysed) notFound()

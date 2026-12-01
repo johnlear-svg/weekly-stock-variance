@@ -1,93 +1,121 @@
 import { hashSync } from "bcryptjs"
-import type { DatabaseSync } from "node:sqlite"
 import { crownBook, harbourBook, type DemoBook } from "@/lib/demo-ledger"
 import { lunaBook } from "@/lib/luna-demo"
 import { writeDemoFiles } from "@/lib/demo-files"
+import { sql, withTransaction, type SqlFn } from "@/lib/sql"
 
-function insertBook(db: DatabaseSync, venueId: number, book: DemoBook): void {
+async function insertBook(query: SqlFn, venueId: number, book: DemoBook): Promise<void> {
   const productIds = new Map<string, number>()
-  const insertProduct = db.prepare(
-    `INSERT INTO products (venue_id, name, category, unit, unit_cost, par_level, active)
-     VALUES (?, ?, ?, ?, ?, ?, 1)`,
-  )
   for (const product of book.products) {
-    const result = insertProduct.run(venueId, product.name, product.category, product.unit, product.unitCost, product.par)
-    productIds.set(product.key, Number(result.lastInsertRowid))
+    const rows = await query<{ id: number }>(
+      `INSERT INTO products (venue_id, name, category, unit, unit_cost, par_level, active)
+       VALUES ($1, $2, $3, $4, $5, $6, 1) RETURNING id`,
+      [venueId, product.name, product.category, product.unit, product.unitCost, product.par],
+    )
+    productIds.set(product.key, Number(rows[0].id))
   }
-  const insertRecipe = db.prepare(
-    `INSERT INTO recipes (venue_id, menu_item, product_id, portion) VALUES (?, ?, ?, ?)`,
-  )
   for (const recipe of book.recipes) {
     const productId = productIds.get(recipe.productKey)
     if (productId == null) throw new Error(`Missing product ${recipe.productKey}`)
-    insertRecipe.run(venueId, recipe.menuItem, productId, recipe.portion)
+    await query(`INSERT INTO recipes (venue_id, menu_item, product_id, portion) VALUES ($1, $2, $3, $4)`, [
+      venueId,
+      recipe.menuItem,
+      productId,
+      recipe.portion,
+    ])
   }
-  const insertWeek = db.prepare(
-    `INSERT INTO weeks (venue_id, week_ending, status, notes) VALUES (?, ?, ?, '')`,
-  )
-  const insertMovement = db.prepare(
-    `INSERT INTO movements (week_id, product_id, opening_qty, delivery_qty, wastage_qty, closing_qty)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-  const insertSale = db.prepare(
-    `INSERT INTO sales_lines (week_id, menu_item, qty, net_sales) VALUES (?, ?, ?, ?)`,
-  )
   for (const week of book.weeks) {
-    const weekId = Number(insertWeek.run(venueId, week.weekEnding, week.status).lastInsertRowid)
+    const weekRows = await query<{ id: number }>(
+      `INSERT INTO weeks (venue_id, week_ending, status, notes) VALUES ($1, $2, $3, '') RETURNING id`,
+      [venueId, week.weekEnding, week.status],
+    )
+    const weekId = Number(weekRows[0].id)
     for (const line of week.lines) {
       const productId = productIds.get(line.productKey)
       if (productId == null) throw new Error(`Missing product ${line.productKey}`)
-      insertMovement.run(weekId, productId, line.opening, line.delivery, line.wastage, line.closing)
+      await query(
+        `INSERT INTO movements (week_id, product_id, opening_qty, delivery_qty, wastage_qty, closing_qty)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [weekId, productId, line.opening, line.delivery, line.wastage, line.closing],
+      )
     }
     if (week.status === "submitted") {
-      for (const sale of week.sales) insertSale.run(weekId, sale.menuItem, sale.qty, sale.net)
+      for (const sale of week.sales) {
+        await query(`INSERT INTO sales_lines (week_id, menu_item, qty, net_sales) VALUES ($1, $2, $3, $4)`, [
+          weekId,
+          sale.menuItem,
+          sale.qty,
+          sale.net,
+        ])
+      }
     }
   }
 }
 
-export function seedDatabase(db: DatabaseSync): void {
+export async function seedDatabase(): Promise<void> {
   const password = hashSync("cellar", 8)
-  db.exec("BEGIN")
-  try {
+  await withTransaction(async (query) => {
     const crownId = Number(
-      db
-        .prepare(
+      (
+        await query<{ id: number }>(
           `INSERT INTO venues (name, address, code, tolerance_pct, tolerance_value)
-           VALUES (?, ?, ?, 5, 10)`,
+           VALUES ($1, $2, $3, 5, 10) RETURNING id`,
+          ["The Crown & Anchor", "14 Harbour Lane, Whitstable, CT5 1AB", "CRU2"],
         )
-        .run("The Crown & Anchor", "14 Harbour Lane, Whitstable, CT5 1AB", "CRU2").lastInsertRowid,
+      )[0].id,
     )
     const harbourId = Number(
-      db
-        .prepare(
+      (
+        await query<{ id: number }>(
           `INSERT INTO venues (name, address, code, tolerance_pct, tolerance_value)
-           VALUES (?, ?, ?, 5, 10)`,
+           VALUES ($1, $2, $3, 5, 10) RETURNING id`,
+          ["The Harbour Rooms", "2 Marine Parade, Whitstable, CT5 2BB", "HR1"],
         )
-        .run("The Harbour Rooms", "2 Marine Parade, Whitstable, CT5 2BB", "HR1").lastInsertRowid,
+      )[0].id,
     )
     const lunaId = Number(
-      db
-        .prepare(
+      (
+        await query<{ id: number }>(
           `INSERT INTO venues (name, address, code, tolerance_pct, tolerance_value)
-           VALUES (?, ?, ?, 5, 10)`,
+           VALUES ($1, $2, $3, 5, 10) RETURNING id`,
+          ["Luna Springs Demo", "Demo venue · fictional stock figures", "LUNA"],
         )
-        .run("Luna Springs Demo", "Demo venue · fictional stock figures", "LUNA").lastInsertRowid,
+      )[0].id,
     )
-    const insertUser = db.prepare(
-      `INSERT INTO users (email, name, password_hash, role, venue_id) VALUES (?, ?, ?, ?, ?)`,
-    )
-    insertUser.run("eleanor@thecrown.example", "Eleanor Hart", password, "owner", null)
-    insertUser.run("dan@thecrown.example", "Dan Okonkwo", password, "manager", crownId)
-    insertUser.run("priya@theharbour.example", "Priya Shah", password, "manager", harbourId)
-    insertUser.run("michael@lunasprings.example", "Michael Scott", password, "manager", lunaId)
-    insertBook(db, crownId, crownBook())
-    insertBook(db, harbourId, harbourBook())
-    insertBook(db, lunaId, lunaBook())
-    db.exec("COMMIT")
-  } catch (error) {
-    db.exec("ROLLBACK")
-    throw error
-  }
+    await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+      "eleanor@thecrown.example",
+      "Eleanor Hart",
+      password,
+      "owner",
+      null,
+    ])
+    await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+      "dan@thecrown.example",
+      "Dan Okonkwo",
+      password,
+      "manager",
+      crownId,
+    ])
+    await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+      "priya@theharbour.example",
+      "Priya Shah",
+      password,
+      "manager",
+      harbourId,
+    ])
+    await query(`INSERT INTO users (email, name, password_hash, role, venue_id) VALUES ($1, $2, $3, $4, $5)`, [
+      "michael@lunasprings.example",
+      "Michael Scott",
+      password,
+      "manager",
+      lunaId,
+    ])
+    await insertBook(query, crownId, crownBook())
+    await insertBook(query, harbourId, harbourBook())
+    await insertBook(query, lunaId, lunaBook())
+  })
+  // Keep a direct sql import so the module stays server-bound even when seed is only called from ensureDb.
+  void sql
   void writeDemoFiles().catch(() => {
     // Sample files are a convenience. The database seed still stands if the disk write fails.
   })

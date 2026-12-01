@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic"
 
 export default async function RecipesPage() {
   const { venue } = await venueContext()
-  const products = listProducts(venue.id).filter((product) => product.active)
-  const recipes = listRecipes(venue.id)
+  const products = (await listProducts(venue.id)).filter((product) => product.active)
+  const recipes = await listRecipes(venue.id)
   const names = new Map(products.map((product) => [product.id, product]))
   const groups = new Map<string, typeof recipes>()
   for (const recipe of recipes) {

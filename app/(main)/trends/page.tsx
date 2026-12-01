@@ -13,7 +13,7 @@ export default async function TrendsPage({
 }) {
   const { product: productQuery } = await searchParams
   const { venue } = await venueContext()
-  const { analysis } = loadVenueAnalysis(venue.id)
+  const { analysis } = await loadVenueAnalysis(venue.id)
   const submitted = analysis.weeks.filter((week) => week.status === "submitted")
   const productId = Number(productQuery) || submitted[0]?.items.find((item) => item.flagged)?.productId || submitted[0]?.items[0]?.productId
   const points = submitted.map((week) => {

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic"
 
 export default async function WeeksPage() {
   const { venue } = await venueContext()
-  const { analysis } = loadVenueAnalysis(venue.id)
+  const { analysis } = await loadVenueAnalysis(venue.id)
   const weeks = [...analysis.weeks].reverse()
   return (
     <div className="space-y-5">

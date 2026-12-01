@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["exceljs", "bcryptjs", "pdfjs-dist"],
+  serverExternalPackages: ["exceljs", "bcryptjs", "pdfjs-dist", "@electric-sql/pglite", "pg"],
   turbopack: {
     rules: {
       "*.css": {

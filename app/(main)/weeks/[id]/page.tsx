@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic"
 export default async function StockTakePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const { venue } = await venueContext()
-  const week = getWeek(Number(id))
+  const week = await getWeek(Number(id))
   if (!week || week.venueId !== venue.id) notFound()
-  const { analysis, products } = loadVenueAnalysis(venue.id)
+  const { analysis, products } = await loadVenueAnalysis(venue.id)
   const analysed = analysis.weeks.find((item) => item.id === week.id)
   if (!analysed) notFound()
   const active = new Set(products.filter((product) => product.active).map((product) => product.id))
@@ -36,7 +36,7 @@ export default async function StockTakePage({ params }: { params: Promise<{ id: 
       weekEnding={week.weekEnding}
       status={week.status}
       notes={week.notes}
-      salesImported={listSales(week.id).length > 0}
+      salesImported={(await listSales(week.id)).length > 0}
       lines={lines}
     />
   )

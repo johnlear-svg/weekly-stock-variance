@@ -29,10 +29,10 @@ export default async function RecountPage({
 }) {
   const { id } = await params
   const { venue } = await venueContext()
-  const week = getWeek(Number(id))
+  const week = await getWeek(Number(id))
   if (!week || week.venueId !== venue.id) notFound()
   const finalised = week.status === "submitted"
-  const { prior, recommendations, currentCount, priorCount } = loadRecountRecommendations(venue.id, week)
+  const { prior, recommendations, currentCount, priorCount } = await loadRecountRecommendations(venue.id, week)
 
   return (
     <div className="space-y-5">

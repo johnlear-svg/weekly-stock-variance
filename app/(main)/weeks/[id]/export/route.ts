@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic"
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params
   const { venue } = await venueContext()
-  const week = getWeek(Number(id))
+  const week = await getWeek(Number(id))
   if (!week || week.venueId !== venue.id) return new NextResponse("Not found", { status: 404 })
-  const { analysis } = loadVenueAnalysis(venue.id)
+  const { analysis } = await loadVenueAnalysis(venue.id)
   const analysed = analysis.weeks.find((item) => item.id === week.id)
   if (!analysed) return new NextResponse("Not found", { status: 404 })
   const header = ["Product", "Category", "Unit", "Opening", "Deliveries", "Wastage", "Till usage", "Expected", "Count", "Variance qty", "Variance GBP", "Variance %", "Top reason"]

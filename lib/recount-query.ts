@@ -3,11 +3,11 @@ import { theoreticalUsage } from "@/lib/analysis"
 import { listMovements, listProducts, listRecipes, listSales, listWeeks, type Week } from "@/lib/db"
 import { recommendRecounts, type RecountLine, type RecountRecommendation } from "@/lib/recount"
 
-function weekLines(week: Week, venueId: number): RecountLine[] {
-  const products = new Map(listProducts(venueId).map((product) => [product.id, product]))
-  const recipes = listRecipes(venueId)
-  const sales = listSales(week.id).map((sale) => ({ menuItem: sale.menuItem, qty: sale.qty }))
-  const movements = listMovements(week.id)
+async function weekLines(week: Week, venueId: number): Promise<RecountLine[]> {
+  const products = new Map((await listProducts(venueId)).map((product) => [product.id, product]))
+  const recipes = await listRecipes(venueId)
+  const sales = (await listSales(week.id)).map((sale) => ({ menuItem: sale.menuItem, qty: sale.qty }))
+  const movements = await listMovements(week.id)
   return movements
     .map((movement) => {
       const product = products.get(movement.productId)
@@ -36,21 +36,19 @@ function weekLines(week: Week, venueId: number): RecountLine[] {
     .filter((line): line is RecountLine => line != null)
 }
 
-export function loadRecountRecommendations(
+export async function loadRecountRecommendations(
   venueId: number,
   week: Week,
-): {
+): Promise<{
   prior: Week | null
   recommendations: RecountRecommendation[]
   currentCount: number
   priorCount: number
-} {
-  const weeks = listWeeks(venueId)
-  const prior =
-    [...weeks].reverse().find((item) => item.weekEnding < week.weekEnding) ??
-    null
-  const current = weekLines(week, venueId)
-  const previous = prior ? weekLines(prior, venueId) : null
+}> {
+  const weeks = await listWeeks(venueId)
+  const prior = [...weeks].reverse().find((item) => item.weekEnding < week.weekEnding) ?? null
+  const current = await weekLines(week, venueId)
+  const previous = prior ? await weekLines(prior, venueId) : null
   return {
     prior,
     recommendations: recommendRecounts(current, previous),

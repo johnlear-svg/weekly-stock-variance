@@ -18,9 +18,9 @@ export default async function VariancePage({
   const { id } = await params
   const query = await searchParams
   const { venue } = await venueContext()
-  const week = getWeek(Number(id))
+  const week = await getWeek(Number(id))
   if (!week || week.venueId !== venue.id) notFound()
-  const { analysis } = loadVenueAnalysis(venue.id)
+  const { analysis } = await loadVenueAnalysis(venue.id)
   const analysed = analysis.weeks.find((item) => item.id === week.id)
   if (!analysed) notFound()
   const categories = [...new Set(analysed.items.map((item) => item.category))].sort(

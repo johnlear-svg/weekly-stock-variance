@@ -1,65 +1,27 @@
-# Go live — Cellar Book → GitHub → Fly.io
+# Go live — Cellar Book
 
-GitHub repo: **https://github.com/johnlear-svg/weekly-stock-variance**  
-`main` is on GitHub (Cellar Book + Luna Springs Demo, 10 fake weeks). Prefer switching the repo to **Private** in Settings before real stock data.
+GitHub: **https://github.com/johnlear-svg/weekly-stock-variance**
 
-This Cloud Agent **cannot** finish a Fly / Railway / Render deploy (no host account token in the worker). Do step 2 on your Mac.
+## Cursor Apps (preferred for the public demo)
 
-## 1. Code on GitHub — done
+Publish with Cursor **Publish** from this checkout (`cursor-app.json` requests Postgres). Pick **public** in the dialog so it is reachable like other Luna Springs demos on `*.apps.grok.bot`.
 
-Repo: https://github.com/johnlear-svg/weekly-stock-variance  
-Latest import commit: https://github.com/johnlear-svg/weekly-stock-variance/commit/62e2b8b
+Demo login after it is live: `michael@lunasprings.example` / `cellar` (fake figures, real product names).
 
-Demo seed only (invented figures, real product names). Login after deploy: `michael@lunasprings.example` / `cellar`.
+Optional secret in Cursor app settings: `SESSION_SECRET` (long random). Without it the demo fallback secret is used.
 
-## 2. Deploy on Fly.io (fits SQLite + long-lived Node)
+## Fly.io (optional self-host)
 
-`fly.toml` and `Dockerfile` are already in the repo (volume mounts at `/app/data`).
-
-On your Mac:
+`fly.toml` and `Dockerfile` remain for a volume-backed deploy if you prefer Fly over Cursor hosting:
 
 ```bash
-# once: https://fly.io/docs/hands-on/install-flyctl/
 fly auth login
-cd /path/to/weekly-stock-variance   # clone from GitHub if needed
-fly apps create weekly-stock-variance --org personal   # skip if app name taken; edit fly.toml app =
+cd /path/to/weekly-stock-variance
+fly apps create weekly-stock-variance --org personal
 fly volumes create cellar_data --region lhr --size 1
 fly secrets set SESSION_SECRET="$(openssl rand -hex 32)" COOKIE_SECURE=true
 fly deploy
 fly apps open
 ```
 
-Live URL will look like: **https://weekly-stock-variance.fly.dev**
-
-### Secrets / env (Fly dashboard or CLI)
-
-| Name | Required | Value |
-| --- | --- | --- |
-| `SESSION_SECRET` | **Yes** | Long random string (`openssl rand -hex 32`) |
-| `COOKIE_SECURE` | **Yes** for HTTPS | `true` |
-| `OPENAI_API_KEY` | No | Only if you want AI-rewritten weekly summaries |
-| `OPENAI_MODEL` | No | Defaults to `gpt-4o-mini` |
-
-Do **not** commit secrets. Demo logins (`cellar`) ship in seed — change passwords before real use.
-
-### What you click/approve
-
-1. Fly signup / payment method if prompted (free allowance may apply).
-2. `fly auth login` browser approve.
-3. First `fly deploy` image build (few minutes).
-4. Optional: GitHub repo → **Settings → Collaborators** if someone else deploys.
-5. Optional: Fly GitHub integration later for auto-deploy on push (not required for first live).
-
-### Alternative hosts
-
-Railway or Render work if you enable a **persistent disk** for `/app/data` (SQLite). Same env: `SESSION_SECRET`, `COOKIE_SECURE=true`.
-
-## 3. After it is up
-
-1. Open the Fly URL → sign in (demo: `michael@lunasprings.example` / `cellar`).
-2. Import Luna Stock Holding weeks, then draft/final WE22 PDFs as in README.
-3. Back up the volume periodically (`fly ssh console` and copy `/app/data/cellar.sqlite`, or Fly volume snapshots if enabled).
-
-## Why not Vercel / GitHub Pages?
-
-SQLite lives on disk (`data/cellar.sqlite`). Pages is static-only; Vercel’s default filesystem is ephemeral. Fly (or Railway/Render **with a persistent disk**) matches the existing Docker setup.
+Local Mac: `npm ci` then `npm start` → http://127.0.0.1:3847 (uses in-memory PGlite when `DATABASE_URL` is unset).

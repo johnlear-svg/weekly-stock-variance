@@ -16,7 +16,7 @@ function greeting(): string {
 
 export default async function DashboardPage() {
   const { user, venue } = await venueContext()
-  const { analysis } = loadVenueAnalysis(venue.id)
+  const { analysis } = await loadVenueAnalysis(venue.id)
   const submitted = analysis.weeks.filter((week) => week.status === "submitted")
   const latest = submitted[submitted.length - 1]
   const draft = [...analysis.weeks].reverse().find((week) => week.status === "draft")

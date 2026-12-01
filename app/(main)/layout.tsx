@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic"
 
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
   const { user, venue, venues } = await venueContext()
-  const { analysis } = loadVenueAnalysis(venue.id)
+  const { analysis } = await loadVenueAnalysis(venue.id)
   const draft = [...analysis.weeks].reverse().find((week) => week.status === "draft")
   const latest = [...analysis.weeks].reverse().find((week) => week.status === "submitted")
   const focus = draft ?? latest

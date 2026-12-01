@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic"
 
 export default async function CataloguePage() {
   const { venue } = await venueContext()
-  const products = listProducts(venue.id)
+  const products = await listProducts(venue.id)
   return (
     <div className="space-y-6">
       <div>
